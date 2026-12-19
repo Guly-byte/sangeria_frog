@@ -702,11 +702,10 @@
           const minD = a.r + b.r;
 
           if (
-            iter === 0 &&
             a.tier === b.tier &&
             a.tier < ITEMS.length - 1 &&
             a.cooldown <= 0 && b.cooldown <= 0 &&
-            dist < minD * 0.9
+            dist <= minD + 2
           ) {
             removed.add(a.id);
             removed.add(b.id);
