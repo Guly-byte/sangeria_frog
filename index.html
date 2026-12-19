@@ -38,7 +38,6 @@
     right: 0;
     padding: 10px 12px 6px;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -49,27 +48,27 @@
   #task-box {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 10px;
     background: rgba(28, 12, 12, 0.55);
     border: 2px solid rgba(246, 231, 220, 0.28);
     border-radius: 10px;
-    padding: 12px 20px;
-    min-height: 88px;
+    padding: 6px 10px;
+    min-height: 44px;
     flex-wrap: wrap;
   }
 
   .req {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    font-size: 26px;
+    gap: 5px;
+    font-size: 13px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
   .req.done { color: #a7e89b; }
   .req canvas {
-    width: 48px;
-    height: 48px;
+    width: 24px;
+    height: 24px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
   }
@@ -82,12 +81,12 @@
   }
 
   #score {
-    font-size: 26px;
+    font-size: 13px;
     font-weight: 700;
     background: rgba(28, 12, 12, 0.55);
     border: 2px solid rgba(246, 231, 220, 0.2);
     border-radius: 10px;
-    padding: 16px 20px;
+    padding: 8px 10px;
     white-space: nowrap;
   }
 
@@ -96,8 +95,8 @@
     color: #f6e7dc;
     border: 2px solid rgba(246, 231, 220, 0.45);
     border-radius: 10px;
-    padding: 16px 20px;
-    font-size: 26px;
+    padding: 8px 10px;
+    font-size: 13px;
     font-weight: 700;
     cursor: pointer;
   }
@@ -109,35 +108,33 @@
     left: 12px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
-    max-width: calc(100vw - 266px);
+    gap: 4px;
     background: rgba(28, 12, 12, 0.45);
     border: 2px solid rgba(246, 231, 220, 0.2);
     border-radius: 10px;
-    padding: 12px 16px;
+    padding: 6px 8px;
     pointer-events: none;
     z-index: 10;
   }
   #chain canvas {
-    width: 44px;
-    height: 44px;
+    width: 22px;
+    height: 22px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
   }
-  #chain span { font-size: 22px; opacity: 0.65; }
+  #chain span { font-size: 11px; opacity: 0.65; }
 
   /* Virtual Joystick (always active) */
   #joy-zone {
     position: fixed;
     right: 18px;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
-    width: 224px;
-    height: 224px;
+    width: 112px;
+    height: 112px;
     border-radius: 50%;
     background: rgba(246, 231, 220, 0.10);
-    border: 6px solid rgba(246, 231, 220, 0.35);
+    border: 3px solid rgba(246, 231, 220, 0.35);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -145,11 +142,11 @@
     z-index: 20;
   }
   #joy-knob {
-    width: 96px;
-    height: 96px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
     background: rgba(246, 231, 220, 0.45);
-    border: 4px solid rgba(246, 231, 220, 0.8);
+    border: 2px solid rgba(246, 231, 220, 0.8);
     pointer-events: none;
     transform: translate(0px, 0px);
   }
@@ -159,7 +156,7 @@
     position: fixed;
     left: 12px;
     right: 12px;
-    top: calc(env(safe-area-inset-top, 0px) + 110px);
+    top: calc(env(safe-area-inset-top, 0px) + 64px);
     background: rgba(28, 12, 12, 0.9);
     border: 2px solid #e6a96b;
     border-radius: 10px;
@@ -202,17 +199,17 @@
     move2: 'movment2.jpeg',
   };
 
-  // Visual size (longest side in pixels) for each frog pose (2x)
-  const FROG_DRAW_SIZE = { idle: 104, move1: 124, move2: 112 };
-  const FROG_RADIUS = 40;
+  // Visual size (longest side in pixels) for each frog pose
+  const FROG_DRAW_SIZE = { idle: 52, move1: 62, move2: 56 };
+  const FROG_RADIUS = 20;
 
   // Merge hierarchy order: 2 of tier[i] -> 1 of tier[i+1]. Last item does not merge.
   const ITEMS = [
-    { id: 'apple',   file: 'apple.jpeg',   radius: 38, mass: 1.0 },
-    { id: 'pear',    file: 'pear.jpeg',    radius: 40, mass: 1.15 },
-    { id: 'orange',  file: 'orange.jpeg',  radius: 42, mass: 1.3 },
-    { id: 'cinimon', file: 'cinimon.jpeg', radius: 44, mass: 1.45 },
-    { id: 'anis',    file: 'anis.jpeg',    radius: 46, mass: 1.6 },
+    { id: 'apple',   file: 'apple.jpeg',   radius: 19, mass: 1.0 },
+    { id: 'pear',    file: 'pear.jpeg',    radius: 20, mass: 1.15 },
+    { id: 'orange',  file: 'orange.jpeg',  radius: 21, mass: 1.3 },
+    { id: 'cinimon', file: 'cinimon.jpeg', radius: 22, mass: 1.45 },
+    { id: 'anis',    file: 'anis.jpeg',    radius: 23, mass: 1.6 },
   ];
 
   // Outer white-background removal threshold (0-255). Higher = stricter pure white only.
@@ -222,7 +219,7 @@
 
   // Physics feel
   const FROG_ACCEL = 1150;
-  const FROG_MAX_SPEED = 360;
+  const FROG_MAX_SPEED = 240;
   const FROG_DRAG = 0.015;  // lower = stops faster in liquid
   const ITEM_DRAG = 0.035;
   const SOLVER_ITERS = 4;
@@ -230,7 +227,6 @@
   // === 2. CANVAS & DOM ===
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
-  const hudEl = document.getElementById('hud');
   const taskBox = document.getElementById('task-box');
   const scoreEl = document.getElementById('score');
   const banner = document.getElementById('banner');
@@ -240,8 +236,7 @@
   const joyKnob = document.getElementById('joy-knob');
 
   let viewW = 0, viewH = 0;
-  let pot = { x: 14, y: 120, w: 300, h: 400 };
-  let zone = { x: 26, y: 132, w: 192, h: 168 };
+  let pot = { x: 16, y: 74, w: 300, h: 400 };
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -252,9 +247,8 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.imageSmoothingEnabled = false;
 
-    const hudBottom = hudEl ? Math.ceil(hudEl.getBoundingClientRect().bottom) + 10 : 120;
-    const topPad = Math.max(120, hudBottom);
-    const bottomPad = 260; // clear space for doubled joystick + merge legend
+    const topPad = 70;
+    const bottomPad = 145; // clear space for joystick + merge legend
     const sidePad = 14;
     pot = {
       x: sidePad,
@@ -262,10 +256,6 @@
       w: Math.max(180, viewW - sidePad * 2),
       h: Math.max(200, viewH - topPad - bottomPad),
     };
-    zone.w = Math.min(zone.w, Math.max(80, pot.w - 24));
-    zone.h = Math.min(zone.h, Math.max(80, pot.h - 24));
-    zone.x = Math.max(pot.x + 12, Math.min(pot.x + pot.w - zone.w - 12, zone.x));
-    zone.y = Math.max(pot.y + 12, Math.min(pot.y + pot.h - zone.h - 12, zone.y));
     clampEntities();
   }
   window.addEventListener('resize', resize);
@@ -401,6 +391,7 @@
   let nextId = 1;
   let tasksDone = 0;
   let task = { reqs: [] };
+  let zone = { x: 0, y: 0, w: 120, h: 100 };
   let taskHold = 0;
   const TASK_HOLD_TIME = 0.5;
 
@@ -412,7 +403,7 @@
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
-  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 80 };
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 40 };
 
   function updateJoyFromEvent(e) {
     const rect = joyZone.getBoundingClientRect();
@@ -526,10 +517,8 @@
   }
 
   function pickZone() {
-    zone.w = Math.min(260, Math.max(192, Math.floor(pot.w * 0.72)));
-    zone.h = Math.min(220, Math.max(168, Math.floor(pot.h * 0.48)));
-    zone.w = Math.min(zone.w, Math.max(80, pot.w - 24));
-    zone.h = Math.min(zone.h, Math.max(80, pot.h - 24));
+    zone.w = Math.min(130, Math.max(96, Math.floor(pot.w * 0.36)));
+    zone.h = Math.min(110, Math.max(84, Math.floor(pot.h * 0.24)));
     let bestX = pot.x + 12, bestY = pot.y + 12, bestDist = -1;
     for (let i = 0; i < 16; i++) {
       const zx = pot.x + 12 + Math.random() * Math.max(1, pot.w - zone.w - 24);
@@ -582,21 +571,18 @@
     for (const r of task.reqs) {
       const row = document.createElement('div');
       row.className = 'req' + (have[r.tier] >= r.need ? ' done' : '');
-      row.appendChild(makeMiniSpriteCanvas(itemSprites[r.tier], 48));
+      row.appendChild(makeMiniSpriteCanvas(itemSprites[r.tier], 24));
       const txt = document.createElement('span');
       txt.textContent = `${Math.min(have[r.tier], r.need)}/${r.need}`;
       row.appendChild(txt);
       taskBox.appendChild(row);
     }
-
-    const hudBottom = Math.ceil(hudEl.getBoundingClientRect().bottom) + 10;
-    if (Math.abs(Math.max(120, hudBottom) - pot.y) > 2) resize();
   }
 
   function renderChainLegend() {
     chainEl.innerHTML = '';
     ITEMS.forEach((_, idx) => {
-      chainEl.appendChild(makeMiniSpriteCanvas(itemSprites[idx], 44));
+      chainEl.appendChild(makeMiniSpriteCanvas(itemSprites[idx], 22));
       if (idx < ITEMS.length - 1) {
         const arrow = document.createElement('span');
         arrow.textContent = '→';
@@ -615,7 +601,7 @@
   }
 
   spawnBtn.addEventListener('click', () => {
-    if (items.length < 18) spawnRandomBatch(4);
+    if (items.length < 32) spawnRandomBatch(4);
   });
 
   // === 7. PHYSICS UPDATE ===
@@ -720,7 +706,7 @@
             a.tier === b.tier &&
             a.tier < ITEMS.length - 1 &&
             a.cooldown <= 0 && b.cooldown <= 0 &&
-            dist <= minD + 2
+            dist < minD * 0.9
           ) {
             removed.add(a.id);
             removed.add(b.id);
@@ -765,7 +751,7 @@
         if (it.x < pot.x + it.r) { it.x = pot.x + it.r; if (it.vx < 0) it.vx *= -0.25; }
         if (it.x > pot.x + pot.w - it.r) { it.x = pot.x + pot.w - it.r; if (it.vx > 0) it.vx *= -0.25; }
         if (it.y < pot.y + it.r) { it.y = pot.y + it.r; if (it.vy < 0) it.vy *= -0.25; }
-        if (it.y > pot.y + pot.h - it.r) { it.y = pot.y + pot.h - it.r; if (it.vy > 0) it.vy *= -0.25; }
+        if (it.y > pot.y + pot.h - it.r) { it.y = pot.y + it.r; if (it.vy > 0) it.vy *= -0.25; }
       }
     }
 
@@ -811,31 +797,31 @@
     ctx.fillStyle = BG_COLOR;
     ctx.fillRect(0, 0, viewW, viewH);
 
-    // Subtle pot rim (2x)
+    // Subtle pot rim
     ctx.strokeStyle = 'rgba(246, 231, 220, 0.28)';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 4;
     ctx.strokeRect(Math.round(pot.x), Math.round(pot.y), Math.round(pot.w), Math.round(pot.h));
 
-    // Task delivery zone (2x)
+    // Task delivery zone
     const progress = Math.min(1, taskHold / TASK_HOLD_TIME);
     ctx.save();
     ctx.fillStyle = progress > 0 ? 'rgba(167, 232, 155, 0.16)' : 'rgba(246, 231, 220, 0.08)';
     ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
-    ctx.setLineDash([16, 12]);
+    ctx.setLineDash([8, 6]);
     ctx.strokeStyle = progress > 0 ? '#a7e89b' : 'rgba(246, 231, 220, 0.55)';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 3;
     ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
     ctx.setLineDash([]);
 
     if (progress > 0) {
       ctx.fillStyle = '#a7e89b';
-      ctx.fillRect(zone.x, zone.y + zone.h - 10, zone.w * progress, 10);
+      ctx.fillRect(zone.x, zone.y + zone.h - 5, zone.w * progress, 5);
     }
 
     ctx.fillStyle = 'rgba(246, 231, 220, 0.6)';
-    ctx.font = 'bold 22px system-ui, sans-serif';
+    ctx.font = 'bold 11px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('PUT HERE', zone.x + zone.w / 2, zone.y + 30);
+    ctx.fillText('PUT HERE', zone.x + zone.w / 2, zone.y + 15);
     ctx.restore();
 
     // Draw items using exact sprites
@@ -893,7 +879,7 @@
 
       renderChainLegend();
       generateTask();
-      spawnRandomBatch(7);
+      spawnRandomBatch(12);
       ensureTaskSolvable();
       renderTaskHUD();
 
