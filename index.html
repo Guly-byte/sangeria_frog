@@ -219,9 +219,12 @@
 
   // Physics feel
   const FROG_MAX_SPEED = 240;
-  const FROG_STEERING = 10;
-  const FROG_BRAKING = 14;
+  const FROG_STEERING = 14;
+  const FROG_BRAKING = 19;
   const ITEM_DRAG = 0.035;
+  const FRUIT_GRIP = 12;
+  const CORNER_REACH = 75;
+  const CORNER_CURRENT = 350;
   const SOLVER_ITERS = 4;
 
   // === 2. CANVAS & DOM ===
@@ -640,6 +643,20 @@
 
     const dragI = Math.pow(ITEM_DRAG, dt);
     for (const it of items) {
+      const leaving = isAtPortalOpening(it) && stillNeeds(it.tier) && (
+        (portal.side === 'left' && it.vx < 0) ||
+        (portal.side === 'right' && it.vx > 0) ||
+        (portal.side === 'top' && it.vy < 0) ||
+        (portal.side === 'bottom' && it.vy > 0)
+      );
+      if (!leaving) {
+        const left = Math.max(0, 1 - (it.x - pot.x) / CORNER_REACH);
+        const right = Math.max(0, 1 - (pot.x + pot.w - it.x) / CORNER_REACH);
+        const top = Math.max(0, 1 - (it.y - pot.y) / CORNER_REACH);
+        const bottom = Math.max(0, 1 - (pot.y + pot.h - it.y) / CORNER_REACH);
+        it.vx += (left - right) * Math.max(top, bottom) * CORNER_CURRENT * dt;
+        it.vy += (top - bottom) * Math.max(left, right) * CORNER_CURRENT * dt;
+      }
       it.vx *= dragI;
       it.vy *= dragI;
       it.x += it.vx * dt;
@@ -686,12 +703,19 @@
           const rvy = frog.vy - it.vy;
           const rel = rvx * nx + rvy * ny;
           if (rel > 0) {
-            const impulse = (rel * 1.15) / it.mass;
+            const impulse = rel / it.mass;
             it.vx += nx * impulse;
             it.vy += ny * impulse;
-            frog.vx -= nx * impulse * 0.18;
-            frog.vy -= ny * impulse * 0.18;
+            frog.vx -= nx * impulse * 0.08;
+            frog.vy -= ny * impulse * 0.08;
           }
+        }
+        if (dist < minD + 4) {
+          const nx = dx / dist, ny = dy / dist;
+          const tangentSpeed = (frog.vx - it.vx) * -ny + (frog.vy - it.vy) * nx;
+          const grip = 1 - Math.exp(-FRUIT_GRIP * dt / SOLVER_ITERS);
+          it.vx -= ny * tangentSpeed * grip;
+          it.vy += nx * tangentSpeed * grip;
         }
       }
 
