@@ -218,9 +218,9 @@
   const AUTO_STRIP_WHITE_BG = true;
 
   // Physics feel
-  const FROG_ACCEL = 1150;
   const FROG_MAX_SPEED = 240;
-  const FROG_DRAG = 0.015;  // lower = stops faster in liquid
+  const FROG_STEERING = 10;
+  const FROG_BRAKING = 14;
   const ITEM_DRAG = 0.035;
   const SOLVER_ITERS = 4;
 
@@ -402,7 +402,7 @@
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 
-  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 40 };
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 32 };
 
   function updateJoyFromEvent(e) {
     const rect = joyZone.getBoundingClientRect();
@@ -415,12 +415,15 @@
       dx = (dx / dist) * joy.maxR;
       dy = (dy / dist) * joy.maxR;
     }
-    joy.dx = dx / joy.maxR;
-    joy.dy = dy / joy.maxR;
+    const magnitude = Math.min(1, dist / joy.maxR);
+    const adjusted = Math.max(0, (magnitude - 0.1) / 0.9);
+    joy.dx = dist ? (dx / Math.min(dist, joy.maxR)) * adjusted : 0;
+    joy.dy = dist ? (dy / Math.min(dist, joy.maxR)) * adjusted : 0;
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
 
   joyZone.addEventListener('pointerdown', (e) => {
+    if (joy.active) return;
     joy.active = true;
     joy.id = e.pointerId;
     try { joyZone.setPointerCapture(e.pointerId); } catch {}
@@ -440,6 +443,11 @@
   };
   joyZone.addEventListener('pointerup', endJoy);
   joyZone.addEventListener('pointercancel', endJoy);
+  joyZone.addEventListener('lostpointercapture', endJoy);
+  window.addEventListener('blur', () => {
+    keys.clear();
+    if (joy.active) endJoy({ pointerId: joy.id });
+  });
 
   function getInputVector() {
     let ix = joy.dx, iy = joy.dy;
@@ -605,18 +613,10 @@
   // === 7. PHYSICS UPDATE ===
   function update(dt) {
     const input = getInputVector();
-    frog.vx += input.x * FROG_ACCEL * dt;
-    frog.vy += input.y * FROG_ACCEL * dt;
-
-    const dragF = Math.pow(FROG_DRAG, dt);
-    if (input.mag < 0.05) {
-      frog.vx *= dragF;
-      frog.vy *= dragF;
-    } else {
-      const damping = Math.pow(0.08, dt);
-      frog.vx *= damping;
-      frog.vy *= damping;
-    }
+    const response = input.mag > 0 ? FROG_STEERING : FROG_BRAKING;
+    const blend = 1 - Math.exp(-response * dt);
+    frog.vx += (input.x * FROG_MAX_SPEED - frog.vx) * blend;
+    frog.vy += (input.y * FROG_MAX_SPEED - frog.vy) * blend;
 
     const speed = Math.hypot(frog.vx, frog.vy);
     if (speed > FROG_MAX_SPEED) {
