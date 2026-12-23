@@ -391,9 +391,8 @@
   let nextId = 1;
   let tasksDone = 0;
   let task = { reqs: [] };
-  let zone = { x: 0, y: 0, w: 120, h: 100 };
-  let taskHold = 0;
-  const TASK_HOLD_TIME = 0.5;
+  let delivered = [];
+  let portal = { side: 'right', along: 0, span: 96 };
 
   // === 5. INPUT: TOUCH JOYSTICK + KEYBOARD ===
   const keys = new Set();
@@ -454,11 +453,6 @@
   }
 
   // === 6. SPAWNING, MERGING & TASKS ===
-  function inZone(it) {
-    return it.x >= zone.x && it.x <= zone.x + zone.w &&
-           it.y >= zone.y && it.y <= zone.y + zone.h;
-  }
-
   function spawnItem(tier, x, y, vx = 0, vy = 0, pop = false) {
     const def = ITEMS[tier];
     if (x === undefined || y === undefined) {
@@ -470,9 +464,7 @@
         tries++;
       } while (
         tries < 20 &&
-        (Math.hypot(x - frog.x, y - frog.y) < frog.r + def.radius + 20 ||
-         (x > zone.x - def.radius && x < zone.x + zone.w + def.radius &&
-          y > zone.y - def.radius && y < zone.y + zone.h + def.radius))
+        Math.hypot(x - frog.x, y - frog.y) < frog.r + def.radius + 20
       );
     }
     items.push({
@@ -504,7 +496,7 @@
     const avail = new Array(ITEMS.length).fill(0);
     for (const it of items) avail[it.tier]++;
     const need = new Array(ITEMS.length).fill(0);
-    for (const r of task.reqs) need[r.tier] += r.need;
+    for (const r of task.reqs) need[r.tier] += Math.max(0, r.need - delivered[r.tier]);
 
     for (let t = ITEMS.length - 1; t > 0; t--) {
       if (need[t] > avail[t]) {
@@ -516,23 +508,37 @@
     for (let i = 0; i < missingTier0; i++) spawnItem(0);
   }
 
-  function pickZone() {
-    zone.w = Math.min(130, Math.max(96, Math.floor(pot.w * 0.36)));
-    zone.h = Math.min(110, Math.max(84, Math.floor(pot.h * 0.24)));
-    let bestX = pot.x + 12, bestY = pot.y + 12, bestDist = -1;
-    for (let i = 0; i < 16; i++) {
-      const zx = pot.x + 12 + Math.random() * Math.max(1, pot.w - zone.w - 24);
-      const zy = pot.y + 12 + Math.random() * Math.max(1, pot.h - zone.h - 24);
-      const d = Math.hypot(zx + zone.w / 2 - frog.x, zy + zone.h / 2 - frog.y);
-      if (d > bestDist) { bestDist = d; bestX = zx; bestY = zy; }
-    }
-    zone.x = bestX;
-    zone.y = bestY;
+  function pickPortal() {
+    const sides = ['left', 'right', 'top', 'bottom'];
+    portal.side = sides[Math.floor(Math.random() * sides.length)];
+    const verticalEdge = portal.side === 'left' || portal.side === 'right';
+    const length = verticalEdge ? pot.h : pot.w;
+    portal.span = Math.min(100, Math.max(64, length - 24));
+    const margin = Math.min(length / 2, portal.span / 2 + 12);
+    portal.along = (verticalEdge ? pot.y : pot.x) +
+      margin + Math.random() * Math.max(0, length - margin * 2);
+  }
+
+  function isAtPortalOpening(it) {
+    const along = portal.side === 'left' || portal.side === 'right' ? it.y : it.x;
+    return Math.abs(along - portal.along) <= portal.span / 2 - it.r * 0.5;
+  }
+
+  function stillNeeds(tier) {
+    const req = task.reqs.find((r) => r.tier === tier);
+    return !!req && delivered[tier] < req.need;
+  }
+
+  function crossedPortal(it) {
+    if (!isAtPortalOpening(it) || !stillNeeds(it.tier)) return false;
+    if (portal.side === 'left') return it.x < pot.x && it.vx < 0;
+    if (portal.side === 'right') return it.x > pot.x + pot.w && it.vx > 0;
+    if (portal.side === 'top') return it.y < pot.y && it.vy < 0;
+    return it.y > pot.y + pot.h && it.vy > 0;
   }
 
   function generateTask() {
-    pickZone();
-    taskHold = 0;
+    pickPortal();
     const maxTier = Math.min(ITEMS.length - 1, tasksDone === 0 ? 1 : 1 + Math.floor(tasksDone / 2));
     const numTypes = tasksDone === 0 ? 1 : Math.min(3, 1 + Math.floor(Math.random() * 2) + (tasksDone >= 4 ? 1 : 0));
     const pool = [];
@@ -547,22 +553,14 @@
     }
     reqs.sort((a, b) => a.tier - b.tier);
     task = { reqs };
+    delivered = new Array(ITEMS.length).fill(0);
     ensureTaskSolvable();
     renderTaskHUD();
   }
 
-  function countInZone() {
-    const have = new Array(ITEMS.length).fill(0);
-    for (const it of items) {
-      if (inZone(it)) have[it.tier]++;
-    }
-    return have;
-  }
-
   let lastHudKey = '';
   function renderTaskHUD() {
-    const have = countInZone();
-    const key = task.reqs.map((r) => `${r.tier}:${have[r.tier]}/${r.need}`).join('|') + '#' + tasksDone;
+    const key = task.reqs.map((r) => `${r.tier}:${delivered[r.tier]}/${r.need}`).join('|') + '#' + tasksDone;
     if (key === lastHudKey) return;
     lastHudKey = key;
 
@@ -570,10 +568,10 @@
     taskBox.innerHTML = '';
     for (const r of task.reqs) {
       const row = document.createElement('div');
-      row.className = 'req' + (have[r.tier] >= r.need ? ' done' : '');
+      row.className = 'req' + (delivered[r.tier] >= r.need ? ' done' : '');
       row.appendChild(makeMiniSpriteCanvas(itemSprites[r.tier], 24));
       const txt = document.createElement('span');
-      txt.textContent = `${Math.min(have[r.tier], r.need)}/${r.need}`;
+      txt.textContent = `${Math.min(delivered[r.tier], r.need)}/${r.need}`;
       row.appendChild(txt);
       taskBox.appendChild(row);
     }
@@ -653,6 +651,14 @@
     let mergedAny = false;
     const removed = new Set();
     const toAdd = [];
+
+    // Let requested ingredients leave through the portal.
+    for (const it of items) {
+      if (crossedPortal(it)) {
+        removed.add(it.id);
+        delivered[it.tier]++;
+      }
+    }
 
     for (let iter = 0; iter < SOLVER_ITERS; iter++) {
       // Frog vs Pot walls
@@ -747,10 +753,19 @@
       // Items vs Pot walls
       for (const it of items) {
         if (removed.has(it.id)) continue;
-        if (it.x < pot.x + it.r) { it.x = pot.x + it.r; if (it.vx < 0) it.vx *= -0.25; }
-        if (it.x > pot.x + pot.w - it.r) { it.x = pot.x + pot.w - it.r; if (it.vx > 0) it.vx *= -0.25; }
-        if (it.y < pot.y + it.r) { it.y = pot.y + it.r; if (it.vy < 0) it.vy *= -0.25; }
-        if (it.y > pot.y + pot.h - it.r) { it.y = pot.y + it.r; if (it.vy > 0) it.vy *= -0.25; }
+        const enteringPortal = isAtPortalOpening(it) && stillNeeds(it.tier);
+        if (it.x < pot.x + it.r && !(enteringPortal && portal.side === 'left' && it.vx < 0)) {
+          it.x = pot.x + it.r; if (it.vx < 0) it.vx *= -0.25;
+        }
+        if (it.x > pot.x + pot.w - it.r && !(enteringPortal && portal.side === 'right' && it.vx > 0)) {
+          it.x = pot.x + pot.w - it.r; if (it.vx > 0) it.vx *= -0.25;
+        }
+        if (it.y < pot.y + it.r && !(enteringPortal && portal.side === 'top' && it.vy < 0)) {
+          it.y = pot.y + it.r; if (it.vy < 0) it.vy *= -0.25;
+        }
+        if (it.y > pot.y + pot.h - it.r && !(enteringPortal && portal.side === 'bottom' && it.vy > 0)) {
+          it.y = pot.y + pot.h - it.r; if (it.vy > 0) it.vy *= -0.25;
+        }
       }
     }
 
@@ -764,27 +779,11 @@
       if (items.length < 7) spawnRandomBatch(3);
     }
 
-    // Check task zone completion
-    const have = countInZone();
-    const allMet = task.reqs.length > 0 && task.reqs.every((r) => have[r.tier] >= r.need);
-    if (allMet) {
-      taskHold += dt;
-      if (taskHold >= TASK_HOLD_TIME) {
-        const toConsume = {};
-        for (const r of task.reqs) toConsume[r.tier] = r.need;
-        items = items.filter((it) => {
-          if (inZone(it) && toConsume[it.tier] > 0) {
-            toConsume[it.tier]--;
-            return false;
-          }
-          return true;
-        });
-        tasksDone++;
-        spawnRandomBatch(3);
-        generateTask();
-      }
-    } else {
-      taskHold = 0;
+    // Complete the task once every requested ingredient has passed through.
+    if (task.reqs.length > 0 && task.reqs.every((r) => delivered[r.tier] >= r.need)) {
+      tasksDone++;
+      spawnRandomBatch(3);
+      generateTask();
     }
 
     renderTaskHUD();
@@ -801,26 +800,36 @@
     ctx.lineWidth = 4;
     ctx.strokeRect(Math.round(pot.x), Math.round(pot.y), Math.round(pot.w), Math.round(pot.h));
 
-    // Task delivery zone
-    const progress = Math.min(1, taskHold / TASK_HOLD_TIME);
+    // Glowing portal on the active pot edge. Push requested items through it.
+    const verticalPortal = portal.side === 'left' || portal.side === 'right';
+    const portalX = portal.side === 'left' ? pot.x : portal.side === 'right' ? pot.x + pot.w : portal.along;
+    const portalY = portal.side === 'top' ? pot.y : portal.side === 'bottom' ? pot.y + pot.h : portal.along;
+    const pulse = 0.75 + Math.sin(performance.now() / 220) * 0.15;
     ctx.save();
-    ctx.fillStyle = progress > 0 ? 'rgba(167, 232, 155, 0.16)' : 'rgba(246, 231, 220, 0.08)';
-    ctx.fillRect(zone.x, zone.y, zone.w, zone.h);
-    ctx.setLineDash([8, 6]);
-    ctx.strokeStyle = progress > 0 ? '#a7e89b' : 'rgba(246, 231, 220, 0.55)';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(zone.x, zone.y, zone.w, zone.h);
-    ctx.setLineDash([]);
-
-    if (progress > 0) {
-      ctx.fillStyle = '#a7e89b';
-      ctx.fillRect(zone.x, zone.y + zone.h - 5, zone.w * progress, 5);
+    ctx.globalAlpha = pulse;
+    ctx.shadowColor = '#78f3d4';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#123d3a';
+    ctx.strokeStyle = '#78f3d4';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(portalX, portalY, verticalPortal ? 13 : portal.span / 2, verticalPortal ? portal.span / 2 : 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#d7fff2';
+    ctx.beginPath();
+    if (portal.side === 'left') {
+      ctx.moveTo(portalX - 6, portalY); ctx.lineTo(portalX + 5, portalY - 7); ctx.lineTo(portalX + 5, portalY + 7);
+    } else if (portal.side === 'right') {
+      ctx.moveTo(portalX + 6, portalY); ctx.lineTo(portalX - 5, portalY - 7); ctx.lineTo(portalX - 5, portalY + 7);
+    } else if (portal.side === 'top') {
+      ctx.moveTo(portalX, portalY - 6); ctx.lineTo(portalX - 7, portalY + 5); ctx.lineTo(portalX + 7, portalY + 5);
+    } else {
+      ctx.moveTo(portalX, portalY + 6); ctx.lineTo(portalX - 7, portalY - 5); ctx.lineTo(portalX + 7, portalY - 5);
     }
-
-    ctx.fillStyle = 'rgba(246, 231, 220, 0.6)';
-    ctx.font = 'bold 11px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('PUT HERE', zone.x + zone.w / 2, zone.y + 15);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
 
     // Draw items using exact sprites
